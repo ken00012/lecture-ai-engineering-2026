@@ -16,7 +16,19 @@
 
 <!-- 基礎・実装・発展のどれか1つに取り組めば完了です。 -->
 
-- 取り組んだレベル：基礎 / 実装 / 発展
+- 取り組んだレベル：基礎
 - やったこと：
+  - mcpserver.pyに
+以下のコマンドを実行した。get_lecture_summary のmcpを追加して、実行した。
+
+server.tool()(tools.get_lecture_summary)
+git status
+uv run python -m app.mcp_agent --list-tools
+uv run python -m app.mcp_agent --trace \
+"第2回では何を学びますか? "
+uv run pytest -q
+
 - 結果：
+期待通り、最後の方に[tool call] glossary_get_lecture_summary({'lecture': 2})が出力された。
 - 気づき・疑問：
+- mcpを活用することで、外部のエージェントやシステムを有効活用することができるということがわかった。
