@@ -4,23 +4,73 @@
 
 <!-- アカウント ID・メールアドレス・トークン・パスワード・画面の URL は書かないでください。`aws sts get-caller-identity` の `Arn` にはメールアドレスが含まれるので貼りません。plan は、problem.md の STEP 3 の手順 5 のコマンド（`terraform show -no-color day7.tfplan | sed ...`）の結果から貼ります。終わらなかった STEP は、空欄のままでかまいません。 -->
 
-- STEP 3 の plan の最後の行：
+- STEP 3 の plan の最後の行：Plan: 36 to add, 0 to change, 0 to destroy.
 - STEP 3 の plan のうち、`aws_lambda_function.chat` のブロック（`# aws_lambda_function.chat will be created` の行から、対応する `}` まで）：
 
 ```text
+# aws_lambda_function.chat will be created
+  + resource "aws_lambda_function" "chat" {
+      + architectures                  = (known after apply)
+      + arn                            = (known after apply)
+      + code_sha256                    = (known after apply)
+      + filename                       = "./.build/chat_lambda.zip"
+      + function_name                  = "simplechat-chat"
+      + handler                        = "index.lambda_handler"
+      + id                             = (known after apply)
+      + invoke_arn                     = (known after apply)
+      + last_modified                  = (known after apply)
+      + memory_size                    = 128
+      + package_type                   = "Zip"
+      + publish                        = false
+      + qualified_arn                  = (known after apply)
+      + qualified_invoke_arn           = (known after apply)
+      + region                         = "us-east-1"
+      + reserved_concurrent_executions = -1
+      + response_streaming_invoke_arn  = (known after apply)
+      + role                           = (known after apply)
+      + runtime                        = "python3.14"
+      + signing_job_arn                = (known after apply)
+      + signing_profile_version_arn    = (known after apply)
+      + skip_destroy                   = false
+      + source_code_hash               = "97za2F2JQ5p2DkQFhVZZKgsRebHPG5rElraaqnXIPoM="
+      + source_code_size               = (known after apply)
+      + tags_all                       = {
+          + "Environment" = "Dev"
+          + "ManagedBy"   = "Terraform"
+          + "Project"     = "simplechat"
+        }
+      + timeout                        = 30
+      + version                        = (known after apply)
 
+      + environment {
+          + variables = {
+              + "MODEL_ID"                = "us.amazon.nova-lite-v1:0"
+              + "SHARED_BEDROCK_ROLE_ARN" = "arn:aws:iam::<ACCOUNT_ID>:role/simplechat-shared-bedrock"
+            }
+        }
+
+      + ephemeral_storage (known after apply)
+
+      + logging_config (known after apply)
+
+      + tracing_config (known after apply)
+    }
 ```
 
-- STEP 4 の apply の最後の行：
-- STEP 4 の `cloudfront_distribution_id`：
-- STEP 5 のログイン前の API の結果（`curl` の 1 行目）：
+- STEP 4 の apply の最後の行：Apply complete! Resources: 36 added, 0 changed, 0 destroyed.
+- STEP 4 の `cloudfront_distribution_id`："EC08HGI2IQMOR"
+- STEP 5 のログイン前の API の結果（`curl` の 1 行目）：HTTP/2 401
 - STEP 5 の Lambda のログ（STEP 5 の手順 7 のコマンドで表示された行）：
 
 ```text
-
+Using model: us.amazon.nova-lite-v1:0
+Bedrock response: {"output": {"message": {"content": [{"text": "「Amazon Bedrock」は、Amazon Web Services (AWS) が提供するサービスであり、主に機械学習モデルの構築、デプロイ、およびスケーリングを容易にするためのプラットフォームです。AWS Bedrockは、開発者が人工知能（AI）と機械学習（ML）の機能を効率的に活用できるようにするツールとサービスを提供します。\n\n主な特徴には以下が含まれます：\n\n1. **高度なモデルの利用**: 開発者は、Amazon Bedrockを通じて、幅広い機械学習モデル（大規模言語モデルを含む）にアクセスできます。これにより、特定のタスクや業界のニーズに合わせてモデルを選択・カスタマイズすることが可能になります。\n\n2. **簡単なデプロイメント**: Bedrockは、モデルのデプロイメントを簡素化し、開発者が迅速かつ簡単にAI機能をアプリケーションに統合できるようにします。\n\n3. **スケーラビリティ**: クラウドベースのサービスとして、Bedrockは高度なスケーリング機能を提供し、アプリケーションの負荷に合わせて容易にリソースを調整できます。\n\n4. **セキュリティとコンプライアンス**: AWSの強力なセキュリティ機能を活用し、データの保護とプライバシーを維持することが可能です。\n\n5. **統合性**: AWSの他のサービス（例：SageMaker、Lambdaなど）とシームレスに統合され、開発者がより複雑なワークフローを構築できるようにサポートします。\n\nこのサービスは、エンタープライズからスタートアップまで、幅広い開発者がAI技術を活用し、革新的なアプリケーションやサービスを構築・展開するのに役立ちます。"}], "role": "assistant"}}, "stopReason": "end_turn", "usage": {"inputTokens": 7, "outputTokens": 376, "totalTokens": 383, "cacheReadInputTokenCount": 0, "cacheWriteInputTokenCount": 0}}
+REPORT RequestId: 9b13458b-3119-4f97-8454-52017fb6a783    Duration: 4235.27 ms     Billed Duration: 4593 ms        Memory Size: 128 MB     Max Memory Used: 90 MB  Init Duration: 357.01 ms
 ```
 
 - 気づき・疑問：
+  - ターミナルからだけでもS3やAmazon Bedrockなどのシステムを設定し、使えるということに気づいた。
+  - 前提として、認証は行わないと会話ができないということがわかった。
 
 ## 宿題
 
