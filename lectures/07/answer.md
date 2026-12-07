@@ -76,11 +76,57 @@ REPORT RequestId: 9b13458b-3119-4f97-8454-52017fb6a783    Duration: 4235.27 ms  
 
 <!-- 基礎・実装・発展1・発展2の順に進め、できたところまで書いて提出します。 -->
 
-- どこまで進んだか：基礎 / 実装 / 発展1 / 発展2
-- やったこと：
-- 基礎の記録（動作・公開範囲・構成・月額試算。実装・発展1・発展2 は下の欄に書きます）：
-- AI ツールを使った箇所と、自分で確かめた範囲：
+- どこまで進んだか：基礎
+- やったこと：初回デプロイ後、ログインして質問を送り、回答・ログ・ログイン前の API 応答を確認した
+- AI ツールを使った箇所と、自分で確かめた範囲：記録の整理と月額試算に使用。ログの数値と Terraform の定義を照合した
 - 気づき・疑問：
+意外と応答に時間がかかっていることがわかった。様々な要素が組み合わされて構成されているということがわかった。
+
+### 基礎の記録
+
+#### 動作
+
+- 確認した日時：2026/12/07 16:50頃
+- 使ったモデル（`terraform output model_id`）：`us.amazon.nova-lite-v1:0`
+- `usage` の入力トークン数 / 出力トークン数：7 / 376（合計 383）
+- Lambda の `REPORT`（Duration / Billed Duration / Max Memory Used）：4235.27 ms / 4593 ms / 90 MB（割り当て 128 MB、Init Duration 357.01 ms）
+- 回答が返ったか、気づいたこと：回答が返り、ログにモデル ID・usage・実行時間が記録された
+
+#### 公開範囲
+
+- 画面：URL を知っていれば誰でも画面を開ける（URL は安全のため記載しない）
+- サインアップ：利用者自身のサインアップは不可。`allowed_emails` に指定され、招待されたアドレスでログインする
+- ログイン前にできること / できないこと：画面は開けるがチャットは利用できない。認証なしの API 呼び出しは `HTTP/2 401`
+- ログイン後にできること：招待された利用者は質問を送り、回答を受け取れる
+
+#### 構成
+
+| 役割 | AWS サービス | `terraform state list` の主な項目 |
+|---|---|---|
+| 画面の配信 | CloudFront | `aws_cloudfront_distribution.website`、`aws_cloudfront_origin_access_control.website` |
+| 画面ファイルの保存 | S3 | `aws_s3_bucket.website`、`aws_s3_object.index_html`、`aws_s3_object.config_js`、`aws_s3_object.frontend[...]`、バケットの CORS・ポリシー・公開アクセス設定 |
+| 利用者の認証 | Cognito | `aws_cognito_user_pool.chatbot`、`aws_cognito_user_pool_client.chatbot`、`aws_cognito_user.allowed[0]` |
+| API の入口・認証 | API Gateway | `aws_api_gateway_rest_api.chatbot`、`aws_api_gateway_resource.chat`、`aws_api_gateway_authorizer.cognito`、POST/OPTIONS の method・integration・response、`aws_api_gateway_deployment.chatbot`、`aws_api_gateway_stage.prod` |
+| アプリの処理 | Lambda | `aws_lambda_function.chat`、`aws_lambda_permission.api_gateway` |
+| Lambda の実行権限 | IAM | `aws_iam_role.chat_lambda`、`aws_iam_role_policy.chat_lambda_bedrock`、`aws_iam_role_policy_attachment.chat_lambda_basic` |
+| 回答の生成 | Bedrock | Bedrock 自体のリソースはこの state に作られない。Lambda が呼び出し、権限は `aws_iam_role_policy.chat_lambda_bedrock` で設定 |
+| ログ | CloudWatch Logs | `aws_cloudwatch_log_group.chat_lambda` |
+
+`data.*`（例：`data.aws_region.current`、`data.aws_caller_identity.current`、`data.archive_file.chat_lambda`）は、Terraform が参照・生成するデータで、AWS に作成するリソースではありません。Terraform state 用の S3 バケットも、セットアップスクリプトが作成するため、この一覧には含まれません。
+
+#### 月額試算（推論）
+
+- 1 か月の利用者数 × 1 人あたりの 1 日の質問数 × 利用日数：100 人 × 10 回 × 20 日
+- 1 か月の質問数：20,000 回
+- 1 回あたりの入力 / 出力トークン数：入力 7 / 出力 376（記録された 1 回分を毎回の仮定として使用）
+- モデル ID：`us.amazon.nova-lite-v1:0`
+- 料金ページで確認した単価（[Amazon Bedrock の料金ページ](https://aws.amazon.com/bedrock/pricing/)）：Standard のオンデマンド料金として、入力 $0.06 / 100 万トークン、出力 $0.24 / 100 万トークン（US クロスリージョン、2026-12-07 確認）
+- 計算：
+  - 入力：20,000 × 7 ÷ 1,000,000 × $0.06 ＝ $0.0084
+  - 出力：20,000 × 376 ÷ 1,000,000 × $0.24 ＝ $1.8048
+  - 推論の月額合計：約 **$1.81**
+- 前提・注意：ログの 1 回分の値を毎回に当てはめた概算。会話を続ける場合は履歴が入力に加わり、入力トークン数は増える。為替・税は含めない
+- 試算に含めていない料金：Lambda、API Gateway、CloudFront、S3、CloudWatch Logs など。利用量に応じた料金と無料利用枠は別途確認が必要
 
 ### 実装 の記録
 
