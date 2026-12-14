@@ -20,7 +20,15 @@
 
 <!-- 基礎・実装・発展のどれか1つに取り組めば完了です。 -->
 
-- 取り組んだレベル：基礎 / 実装 / 発展
+- 取り組んだレベル：実装
 - やったこと：
+  - app.gate.py に 回答中の「第N回・PDF p.N」を検索結果と照合するルール cited_pages_retrieved を追加した。
+  - tests/test_gate.pyに複数ページの正当な出典と、未取得ページの出典をテストで確認できるようにした。
+  - uv run python -c "from app.gate import check_answer; print(check_answer('固定します（第2回・PDF p.99）', ['search_materials'], [], 2, {(2, 52)}))"
+  - uv run --with mlflow==3.18.0 python -m app.gate --name ルールを追加
 - 結果：
+  - 期待通り、Falseを確認できた。{'citation': True, 'searched': True, 'no_search_error': True, 'expected_lecture': True, 'cited_pages_retrieved': False}
+  - 合格。
 - 気づき・疑問：
+  - パラメータが増えたことが確認できた。
+  - MLflowを使うと、エージェントのパラメータや設定などを変更したときの比較が簡単にできるということがわかった。
